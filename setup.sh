@@ -42,7 +42,7 @@ command -v zoxide >/dev/null || curl -sSfL https://raw.githubusercontent.com/aje
 command -v direnv >/dev/null || curl -sfL https://direnv.net/install.sh | bin_path="$BIN" bash
 
 # configuration files
-echo "linking configuration files from $dir/* to ~/.\\1"
+echo "linking configuration files from $dir to ~"
 link "$dir/Rprofile" ~/.Rprofile
 link "$dir/zshrc" ~/.zshrc
 link "$dir/starship.toml" ~/.config/starship.toml
