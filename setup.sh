@@ -68,6 +68,17 @@ for f in "$dir"/bin/*; do link "$f" ~/$WORKSPACE/bin/"$(basename "$f")"; done
 link "$dir/distribution/distribution" ~/$WORKSPACE/bin/distribution
 link "$dir/distribution/distribution" ~/$WORKSPACE/bin/barchart
 
+# Herdr app (Linux and macOS): link only our own mods and layouts; the app owns the rest of its home.
+# Needs jq (and fzf for the picker); the git panel of my-layout-git needs the third-party mod
+# github.com/rabeeh-ta/herdr-git-graph in mods/git-graph, which is not part of this repository.
+echo "linking Herdr mods and layouts from $dir/herdr"
+herdr_home=~/.config/herdr-app
+mkdir -p "$herdr_home/mods" "$herdr_home/layouts"
+for m in "$dir"/herdr/mods/*; do link "$m" "$herdr_home/mods/$(basename "$m")"; done
+for f in "$dir"/herdr/layouts/*.json; do link "$f" "$herdr_home/layouts/$(basename "$f")"; done
+link "$dir/herdr/AGENTS.local.md" "$herdr_home/AGENTS.local.md"
+link "$dir/bin/herdr-join" "$BIN/herdr-join"
+
 # powerline fonts (glyphs for the prompt); Nerd Fonts are an optional alternative:
 # https://www.nerdfonts.com/font-downloads
 if ! fc-list 2>/dev/null | grep -qiE 'powerline|nerd'; then
