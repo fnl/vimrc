@@ -24,6 +24,7 @@ link() {
 }
 
 # get and install distribution
+git -C "$dir" submodule sync --recursive   # pick up URL changes in .gitmodules (git:// is dead on GitHub)
 git -C "$dir" submodule update --init --recursive
 
 # vim backup and tmp files
@@ -81,7 +82,8 @@ link "$dir/bin/herdr-join" "$BIN/herdr-join"
 
 # powerline fonts (glyphs for the prompt); Nerd Fonts are an optional alternative:
 # https://www.nerdfonts.com/font-downloads
-if ! fc-list 2>/dev/null | grep -qiE 'powerline|nerd'; then
+# (grep -c, not -q: under pipefail grep -q ends fc-list early with SIGPIPE and the test misfires)
+if [ "$(fc-list 2>/dev/null | grep -ciE 'powerline|nerd')" -eq 0 ]; then
   tmp=$(mktemp -d)
   git clone https://github.com/powerline/fonts.git --depth=1 "$tmp/fonts"
   "$tmp/fonts/install.sh"
