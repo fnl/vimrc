@@ -4,7 +4,7 @@
 	name = Florian Leitner
 [core]
 	autocrlf = input
-        excludesfile = ~/.gitignore_global
+	excludesfile = ~/.gitignore_global
 [branch]
 	autosetuprebase = remote
 [alias]
@@ -23,13 +23,14 @@
 [diff]
 	tool = difftastic
 [pager]
-        difftool = true
+	difftool = true
 [difftool]
-        prompt = false
+	prompt = false
 [difftool "difftastic"]
-        cmd = difft "$LOCAL" "$REMOTE"
+	cmd = difft "$LOCAL" "$REMOTE"
 [alias]
-        difflog = "!f() { GIT_EXTERNAL_DIFF=difft git log -p --ext-diff $@; }; f"
+	difflog = "!f() { GIT_EXTERNAL_DIFF=difft git log -p --ext-diff $@; }; f"
+	s = status
 [core]
 	attributesfile = ~/.gitattributes_global
 [filter "nbstrip"]

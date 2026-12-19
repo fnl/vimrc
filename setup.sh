@@ -1,68 +1,88 @@
+#!/usr/bin/env bash
+# Bootstrap the shell and vim environment from this repository (checked out at ~/.vim).
+# Safe to re-run: tools that are present are skipped, links are refreshed, and any
+# real file that is in the way is moved to <file>.bak first.
+# Run it, do not source it:  bash ~/.vim/setup.sh
+set -euo pipefail
+
 dir=~/.vim
 WORKSPACE=work
+BIN=~/.local/bin
 
 echo "dir=$dir"
+mkdir -p "$BIN" ~/.config
+export PATH="$BIN:$PATH"
+
+# link <source> <target>: (re)create a symlink, keeping a backup of a real file
+link() {
+  local src=$1 dst=$2
+  if [ -e "$dst" ] && [ ! -L "$dst" ]; then
+    mv "$dst" "$dst.bak"
+    echo "backed up $dst -> $dst.bak"
+  fi
+  ln -sfn "$src" "$dst"
+}
 
 # get and install distribution
-git submodule update --init --recursive
+git -C "$dir" submodule update --init --recursive
 
 # vim backup and tmp files
-mkdir $dir/backup
-mkdir $dir/tmp
+mkdir -p "$dir/backup" "$dir/tmp"
 
-# install oh-my-zsh
-sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
-git clone --depth=1 https://github.com/romkatv/powerlevel10k.git ${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/themes/powerlevel10k
+# oh-my-zsh (unattended: keep our zshrc, do not switch shells or start zsh)
+if [ ! -d ~/.oh-my-zsh ]; then
+  RUNZSH=no CHSH=no KEEP_ZSHRC=yes sh -c \
+    "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
+fi
+
+# prompt and shell tools used by bashrc and zshrc (each is optional, both rc files guard them)
+command -v starship >/dev/null || curl -sS https://starship.rs/install.sh | sh -s -- --yes --bin-dir "$BIN"
+command -v zoxide >/dev/null || curl -sSfL https://raw.githubusercontent.com/ajeetdsouza/zoxide/main/install.sh | sh
+command -v direnv >/dev/null || curl -sfL https://direnv.net/install.sh | bin_path="$BIN" bash
 
 # configuration files
 echo "linking configuration files from $dir/* to ~/.\\1"
-ln -s $dir/Rprofile ~/.Rprofile
-ln -s $dir/zshrc ~/.zshrc
-ln -s $dir/p10k.zsh ~/.p10k.zsh
-ln -s $dir/bashrc ~/.bash_profile
-ln -s $dir/bash_completion ~/.bash_completion
-ln -s $dir/bash_completion.d ~/.bash_completion.d
-ln -s $dir/condarc ~/.condarc
-ln -s $dir/distributionrc ~/.distributionrc
-ln -s $dir/gitconfig ~/.gitconfig
-ln -s $dir/gvimrc ~/.gvimrc
-ln -s $dir/inputrc ~/.inputrc
-ln -s $dir/jshintrc ~/.jshintrc
-ln -s $dir/screenrc ~/.screenrc
-ln -s $dir/vimrc ~/.vimrc
-ln -s $dir/ideavimrc ~/.ideavimrc
-cp $dir/signature ~/.plan
-
-# claude agent configuration
-echo "linking claude agent folders from $dir/agents/* to ~/.claude/\\1"
-ln -s $dir/agents/rules ~/.claude/rules
-ln -s $dir/agents/skills ~/.claude/skills
+link "$dir/Rprofile" ~/.Rprofile
+link "$dir/zshrc" ~/.zshrc
+link "$dir/starship.toml" ~/.config/starship.toml
+link "$dir/bashrc" ~/.bashrc          # interactive non-login shells (terminal emulators)
+link "$dir/bashrc" ~/.bash_profile    # login shells
+link "$dir/bash_completion" ~/.bash_completion
+link "$dir/bash_completion.d" ~/.bash_completion.d
+link "$dir/condarc" ~/.condarc
+link "$dir/distributionrc" ~/.distributionrc
+link "$dir/gitconfig" ~/.gitconfig
+link "$dir/gvimrc" ~/.gvimrc
+link "$dir/inputrc" ~/.inputrc
+link "$dir/jshintrc" ~/.jshintrc
+link "$dir/screenrc" ~/.screenrc
+link "$dir/vimrc" ~/.vimrc
+link "$dir/ideavimrc" ~/.ideavimrc
+link "$dir/tmux.conf" ~/.tmux.conf
+cp "$dir/signature" ~/.plan
 
 # scripts and binaries
 echo "linking scripts and binaries from $dir to ~/$WORKSPACE/bin"
 mkdir -p ~/$WORKSPACE/bin
-ln -s $dir/bin/* ~/$WORKSPACE/bin/
-ln -s $dir/distribution/distribution ~/$WORKSPACE/bin/
-ln -s $dir/distribution/distribution ~/$WORKSPACE/bin/barchart
+for f in "$dir"/bin/*; do link "$f" ~/$WORKSPACE/bin/"$(basename "$f")"; done
+link "$dir/distribution/distribution" ~/$WORKSPACE/bin/distribution
+link "$dir/distribution/distribution" ~/$WORKSPACE/bin/barchart
 
-# install powerline fonts
-git clone https://github.com/powerline/fonts.git --depth=1
-cd fonts
-./install.sh
-cd ..
-rm -rf fonts
-# optional: install Nerd Fonts: https://www.nerdfonts.com/font-downloads
+# powerline fonts (glyphs for the prompt); Nerd Fonts are an optional alternative:
+# https://www.nerdfonts.com/font-downloads
+if ! fc-list 2>/dev/null | grep -qiE 'powerline|nerd'; then
+  tmp=$(mktemp -d)
+  git clone https://github.com/powerline/fonts.git --depth=1 "$tmp/fonts"
+  "$tmp/fonts/install.sh"
+  rm -rf "$tmp"
+fi
 
-# install zsh-sdkman plugin
-cd ${HOME}/.oh-my-zsh/plugins
-git clone https://github.com/matthieusb/zsh-sdkman.git
-cd -
+# zsh-sdkman plugin
+plugin=~/.oh-my-zsh/custom/plugins/zsh-sdkman
+[ -d "$plugin" ] || git clone https://github.com/matthieusb/zsh-sdkman.git "$plugin"
 
-echo "linking man pages from $dir to ~/$WORKSPACE/man"
-mkdir -p ~/$WORKSPACE/man/man1
-ln -s $dir/aria2/share/man/man1/aria2c.1 ~/$WORKSPACE/man/man1/
-
-# individual environment
+# individual environment (PATH, NVM_DIR, PYENV_ROOT, ... are read from here by bashrc and zshrc)
 echo "touching local bash configuration files"
-touch ~/.bash_environment
-touch ~/.bash_aliases
+touch ~/.bash_environment ~/.bash_aliases
+
+echo "done - start a new shell: exec \$SHELL"

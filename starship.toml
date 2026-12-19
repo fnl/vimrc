@@ -1,0 +1,7 @@
+# the AWS region would otherwise show on every prompt
+[aws]
+disabled = true
+
+# prompt and typed command on the same line
+[line_break]
+disabled = true

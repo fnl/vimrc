@@ -168,15 +168,6 @@ numcsvcols() { head -1 "$@" | tr ',' '\n' | nl; }
 # count and rank the unqiue lines in a file
 uniqcount() { sort "$@" | uniq -c | sort -rn | sed 's/^ *//' | sed 's/ /	/'; }
 
-# elasticsearch commands (with echo to ensure a newline is printed)
-esDELETE() { local url=$1; shift; curl -XDELETE "$ELASTICSEARCH/$url" "$@"; echo; }
-esDELETEh() { local url=$1; shift; curl -i -XDELETE "$ELASTICSEARCH/$url" "$@"; echo; }
-esGET() { local url=$1; shift; curl --silent "$ELASTICSEARCH/$url?pretty" -H 'Content-Type: application/json' "$@"; echo; }
-esHEAD() { local url=$1; shift; curl -I "$ELASTICSEARCH/$url"; echo $@; }
-esPOST() { local url=$1; shift; curl -XPOST "$ELASTICSEARCH/$url" -H 'Content-Type: application/json' "$@"; echo; }
-esPOSTh() { local url=$1; shift; curl -i -XPOST "$ELASTICSEARCH/$url" "$@"; echo; }
-esPUT() { local url=$1; shift; curl -XPUT "$ELASTICSEARCH/$url" -H 'Content-Type: application/json' "$@"; echo; }
-esPUTh() { local url=$1; shift; curl -i -XPUT "$ELASTICSEARCH/$url" "$@"; echo; }
 
 # count and rank the unique fields from a cut
 cutcount() { cut "$@" | sort | uniq -c | sort -rn | sed 's/^ *//' | sed 's/ /	/'; }
@@ -215,16 +206,6 @@ lS() { ls -lSrha "$@" | tail; }
 # grep the ps shortcut
 psgrep() { ps aux | tee >(head -1>&2) | grep -v " grep $@" | grep "$@" -i --color=auto; }
 
-# cd to last path after exiting ranger
-function ranger-cd {
-	tempfile='/tmp/rangerdir'
-	ranger --choosedir="$tempfile" "${@:-$(pwd)}"
-	test -f "$tempfile" &&
-	if [ "$(cat -- "$tempfile")" != "$(echo -n `pwd`)" ]; then
-		cd -- "$(cat "$tempfile")"
-	fi
-	rm -f -- "$tempfile"
-}
 
 # ls convenience: l, ll and la
 # use GNU ls in preference over "default" ls (Mac OSX)
@@ -242,10 +223,6 @@ alias curl-json='curl -H"Content-Type: application/json;charset=utf-8"'
 alias curl-post='curl -X POST'
 alias curl-post-json='curl -X POST -H"Content-Type: application/json;charset=utf-8"'
 
-export PYENV_ROOT="$HOME/.pyenv"
-export PATH="$PYENV_ROOT/bin:$PATH"
-eval "$(pyenv init --path)"
-
 # source local alias definitions
 [ -f ~/.bash_aliases ] && . ~/.bash_aliases
 
@@ -255,10 +232,15 @@ eval "$(pyenv init --path)"
 # source local shell settings
 [ -f ~/.bash_local ] && . ~/.bash_local
 
-# set up z - jump around
-[ -f ~/.vim/z/z.sh ] && . ~/.vim/z/z.sh
-
 # set up FuzzyFinder - search all
 [ -f ~/.fzf.bash ] && source ~/.fzf.bash
 
 test -e "${HOME}/.iterm2_shell_integration.bash" && source "${HOME}/.iterm2_shell_integration.bash"
+
+# tools and prompt (environment comes from .bash_environment)
+[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh" --no-use
+[ -s "$NVM_DIR/bash_completion" ] && . "$NVM_DIR/bash_completion"
+command -v pyenv >/dev/null && eval "$(pyenv init - --no-rehash bash)"
+command -v starship >/dev/null && eval "$(starship init bash)"
+command -v zoxide >/dev/null && eval "$(zoxide init bash)"
+command -v direnv >/dev/null && eval "$(direnv hook bash)"
