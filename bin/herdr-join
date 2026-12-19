@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# herdr-join [--into TAB_ID] [--place right|down] [terminal...]
+# Pull running terminals from other Herdr tabs into a tab as splits.
+# Without --into the target is the tab of the terminal you run this in.
+# Without terminals you pick one with fzf. The programs keep running; only their panes move.
+#   herdr-join                       pick one, split right of this tab
+#   herdr-join t12 t13 --place down  move both below
+#   herdr-join --into tbdfca... t12  into a given tab (what the tab-menu "Merge tab with" uses)
+set -euo pipefail
+
+# started from the Herdr app (not a shell) the PATH can be short; Homebrew lives in /opt/homebrew on Apple silicon
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+# run from the tab menu there is no terminal to show errors in: tell the desktop instead
+notify() {
+  if command -v notify-send >/dev/null; then
+    notify-send -a herdr-join "$1" "$2"
+  elif command -v osascript >/dev/null; then
+    osascript -e 'on run argv' -e 'display notification (item 2 of argv) with title (item 1 of argv)' -e 'end run' -- "$1" "$2"
+  fi
+}
+[ -t 2 ] || trap 'notify "herdr-join failed" "run it in a shell to see why: herdr-join $*"' ERR
+
+place=right
+into=
+terminals=()
+while [ $# -gt 0 ]; do
+  case $1 in
+    --into) into=${2:?--into needs a tab id}; shift 2 ;;
+    --place) place=${2:?--place needs right or down}; shift 2 ;;
+    -*) echo "unknown option $1" >&2; exit 2 ;;
+    *) terminals+=("$1"); shift ;;
+  esac
+done
+case $place in right|down) ;; *) echo "place must be right or down" >&2; exit 2 ;; esac
+
+tab_of() { hc get "$1" | jq -r '.labels["herdr.tab"] // empty'; }
+
+if [ -z "$into" ]; then
+  here=${HC_TERMINAL_ID:?run this inside a Herdr terminal, or pass --into}
+  into=$(tab_of "$here")
+  [ -n "$into" ] || { echo "cannot find the tab of $here" >&2; exit 1; }
+fi
+
+if [ ${#terminals[@]} -eq 0 ]; then
+  pick=$(hc ls --table | tail -n +2 | fzf --prompt="move which terminal? " | awk '{print $2}')
+  [ -n "$pick" ] || exit 1
+  terminals=("$pick")
+fi
+
+for src in "${terminals[@]}"; do
+  [ "$(tab_of "$src")" != "$into" ] || { echo "$src is already in that tab" >&2; continue; }
+
+  # 1. take its pane away (it keeps running); wait until Herdr has dropped its tab label
+  herdr-app do terminal.park --terminal "$src" >/dev/null
+  for _ in $(seq 50); do
+    [ -z "$(tab_of "$src")" ] && break
+    sleep 0.1
+  done
+
+  # 2. parking can close the old tab and change what is shown: select the target, then split it
+  herdr-app do tab.select --id "$into" >/dev/null
+  herdr-app do terminal.keep --terminal "$src" --place "$place" >/dev/null
+  echo "moved $src into $into ($place)"
+done

@@ -1,0 +1,12 @@
+# Local notes
+
+- `mods/my-files` is a copy of the shipped `files` mod, with an eye button that shows or hides dotfiles (`.git` is never listed).
+- `layouts/my-layout.json` is a copy of `main` that uses `my-files`. Copies are not updated by Herdr.
+- `mods/my-files` also has a fuzzy file search box (`search.js`; needs `fd` and `fzf`). It skips caches, Trash, installed packages and other mounted drives; the list is kept in `~/.cache/herdr-my-files/`.
+- Ctrl-clicking a file or folder path in a terminal opens it in `my-files` (`link.js`; listed in `link_handlers` in `my-layout`). Images, PDFs and other non-text files still open in their usual app.
+- The `my-files` preview has a line wrap button (off by default, remembered).
+- The `my-files` header has − and + buttons that change its text size only (70–200%, remembered).
+- Trial: `layouts/my-layout-git.json` is a copy of `my-layout` with a Git button (`mods/sheet-tabs-graph`, a copy of `sheet-tabs`) opening `mods/git-graph` (github.com/rabeeh-ta/herdr-git-graph v0.3.3) in the side panel. To drop it: switch to `my-layout`, then delete those three.
+- `mods/system-toast` sends notifications to the desktop (COSMIC) via `notify-send`; chosen by `"toast"` in `my-layout` and `my-layout-git`.
+- Tab right-click has "Merge tab with" (submenu of the other tabs in that space): `mods/my-menu` is a copy of the shipped `menu` with that item; `mods/sheet-tabs-graph` opens `my-menu` for the tab right-click (a copy of `sheet-tabs` would need the same one-word change to use it in `my-layout`). Picking a tab moves its terminals into the clicked tab as right splits by running `~/.local/bin/herdr-join --into <tab> <terminals>`: `terminal.park`, wait for its tab label to go, `tab.select`, `terminal.keep --place right`. Programs keep running; a tab left with no terminals closes. Mod-only panes are not moved. `herdr-join` also works from a shell (`herdr-join t12 --place down`, or with no argument to pick with fzf).
+- These customizations live in the dotfiles repo, `~/.vim/herdr/` (mods `my-files`, `my-menu`, `sheet-tabs-graph`, `system-toast`; layouts `my-layout`, `my-layout-git`; this file), and `~/.config/herdr-app/` holds symlinks to them (made by `~/.vim/setup.sh`; `herdr-join` is `~/.vim/bin/herdr-join`). Edit them in the repo. They are meant to work on Linux and macOS: `system-toast` uses `notify-send` (click opens the tab) or, without it, `osascript` (no click action; untested on a Mac). `keys.json` and `settings.json` stay per machine, and `mods/git-graph` is a separate third-party install.
